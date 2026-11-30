@@ -107,9 +107,11 @@ export default function AnalysisPage({
   // API data always takes priority over mock data.
   const hasApiResults = hasData(apiResults);
 
+  // Mock data is shown ONLY when VITE_USE_MOCK_DATA is not "false".
+  // With the real backend on, an empty/failed response shows an empty state,
+  // never demo numbers presented as results.
   const useMockData =
-    import.meta.env.VITE_USE_MOCK_DATA !== "false" ||
-    (!hasApiResults && !apiLoading);
+    import.meta.env.VITE_USE_MOCK_DATA !== "false";
 
   const displayedApiResults = hasApiResults
     ? apiResults
@@ -434,10 +436,10 @@ export default function AnalysisPage({
           routes={mapRoutesForDisplay}
           loading={getAlgorithmState("map").loading}
           error={getErrorMessage(getAlgorithmState("map").error)}
-          demoMode={true}
+          demoMode={useMockData}
         />
 
-        {hasRealMapResults && (
+        {hasRealMapResults && !useMockData && (
           <p className="mt-3 text-xs text-green-700">
             Displaying map data received from the API.
           </p>
@@ -461,7 +463,7 @@ export default function AnalysisPage({
           loading={getAlgorithmState("supervised").loading}
           error={getAlgorithmState("supervised").error}
           onRetry={() => retryAlgorithm("supervised")}
-          demoMode={true}
+          demoMode={useMockData}
         />
       </AnalysisSection>
 

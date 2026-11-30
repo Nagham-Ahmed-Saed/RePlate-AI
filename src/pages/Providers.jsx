@@ -1,3 +1,5 @@
+import { describeMapPosition } from '../utils/coordinates'
+
 export default function ProvidersPage({ providers, showForm, setShowForm, formData, handleAddProvider, handleInputChange, handleDeleteProvider }) {
   function render() {
     return (
@@ -104,6 +106,42 @@ export default function ProvidersPage({ providers, showForm, setShowForm, formDa
                   className="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2.5 font-normal outline-none focus:border-green-600"
                 />
               </label>
+
+              <label className="text-sm font-medium text-gray-700">
+                Latitude (optional)
+                <input
+                  type="number"
+                  step="any"
+                  min="-90"
+                  max="90"
+                  name="latitude"
+                  value={formData.latitude}
+                  onChange={handleInputChange}
+                  placeholder="e.g. 30.7865"
+                  className="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2.5 font-normal outline-none focus:border-green-600"
+                />
+              </label>
+
+              <label className="text-sm font-medium text-gray-700">
+                Longitude (optional)
+                <input
+                  type="number"
+                  step="any"
+                  min="-180"
+                  max="180"
+                  name="longitude"
+                  value={formData.longitude}
+                  onChange={handleInputChange}
+                  placeholder="e.g. 31.0004"
+                  className="mt-2 w-full rounded-lg border border-gray-200 px-3 py-2.5 font-normal outline-none focus:border-green-600"
+                />
+              </label>
+
+              <p className="text-xs text-gray-500 sm:col-span-2">
+                Leave latitude and longitude empty to place this on the map
+                by city name (approximate). Enter both for an exact position,
+                e.g. copy them from Google Maps.
+              </p>
             </div>
 
             <button
@@ -125,6 +163,7 @@ export default function ProvidersPage({ providers, showForm, setShowForm, formDa
                 <th className="px-5 py-4 font-medium">Food</th>
                 <th className="px-5 py-4 font-medium">Quantity</th>
                 <th className="px-5 py-4 font-medium">Safe Until</th>
+                <th className="px-5 py-4 font-medium">Map Position</th>
                 <th className="px-5 py-4 font-medium">Actions</th>
               </tr>
             </thead>
@@ -138,6 +177,13 @@ export default function ProvidersPage({ providers, showForm, setShowForm, formDa
                   <td className="px-5 py-4">{provider.food}</td>
                   <td className="px-5 py-4">{provider.quantity} kg</td>
                   <td className="px-5 py-4">{provider.expiry}</td>
+                  <td className="px-5 py-4">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-medium ${describeMapPosition(provider).className}`}
+                    >
+                      {describeMapPosition(provider).label}
+                    </span>
+                  </td>
                   <td className="px-5 py-4">
                     <button
                       onClick={() => handleDeleteProvider(provider.id)}

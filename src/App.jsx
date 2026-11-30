@@ -1,18 +1,28 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
-import { fetchAnalysis } from "./services/api";
+import {
+  completeDistribution,
+  createDistribution,
+  createProvider,
+  createRecipient,
+  deleteDistribution,
+  deleteProvider,
+  deleteRecipient,
+  describeError,
+  fetchAnalysis,
+  fetchDistributions,
+  fetchProviders,
+  fetchRecipients,
+} from "./services/api";
 import { mockAnalysisResponse } from "./data/mockAnalysisData";
+import { normalizeApiResponse } from "./utils/apiResponse";
+import { parseCoordinates } from "./utils/coordinates";
 
 import Providers from "./pages/Providers.jsx";
 import Recipients from "./pages/Recipients.jsx";
 import AIAnalysis from "./pages/AIAnalysis.jsx";
 import Distribution from "./pages/Distribution.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
-
-import {
-  initialProviders,
-  initialRecipients,
-} from "./data/initialData.js";
 
 // ========================================
 // 1. CONSTANTS
@@ -32,6 +42,7 @@ function createEmptyApiResults() {
     clustering: null,
     search: null,
     csp: null,
+    traditionalVsAI: null,
     map: {
       locations: [],
       routes: [],
@@ -46,7 +57,39 @@ function createInitialAlgorithmStates() {
     csp: { loading: false, error: null },
     map: { loading: false, error: null },
     supervised: { loading: false, error: null },
+    traditionalVsAI: { loading: false, error: null },
   };
+}
+
+// Turns the backend's meta.modules into per-section UI state.
+// "not_implemented" / "error" are shown in the section instead of hiding the problem.
+function buildAlgorithmStates(modules = {}) {
+  const keys = [
+    "clustering",
+    "search",
+    "csp",
+    "map",
+    "supervised",
+    "traditionalVsAI",
+  ];
+
+  return Object.fromEntries(
+    keys.map((key) => {
+      const module = modules[key];
+      const failed =
+        module?.status === "error" || module?.status === "not_implemented";
+
+      return [
+        key,
+        {
+          loading: false,
+          error: failed
+            ? module.message || "This module returned an error."
+            : null,
+        },
+      ];
+    })
+  );
 }
 
 // ========================================
@@ -56,10 +99,14 @@ function createInitialAlgorithmStates() {
 function App() {
   // Main states
   const [activePage, setActivePage] = useState("Dashboard");
-  const [providers, setProviders] = useState(initialProviders);
-  const [recipients, setRecipients] = useState(initialRecipients);
+  const [providers, setProviders] = useState([]);
+  const [recipients, setRecipients] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [showRecipientForm, setShowRecipientForm] = useState(false);
+
+  // Data loaded from the backend (providers, recipients, distributions)
+  const [dataLoading, setDataLoading] = useState(true);
+  const [dataError, setDataError] = useState(null);
 
   // API states
   const [apiLoading, setApiLoading] = useState(false);
@@ -85,6 +132,8 @@ function App() {
     food: "",
     quantity: "",
     expiry: "",
+    latitude: "",
+    longitude: "",
   });
 
   const [recipientFormData, setRecipientFormData] = useState({
@@ -94,7 +143,58 @@ function App() {
     food: "",
     quantity: "",
     neededBy: "",
+    latitude: "",
+    longitude: "",
   });
+
+  // ========================================
+  // 2b. LOAD DATA FROM THE BACKEND
+  // ========================================
+
+  useEffect(() => {
+    let cancelled = false;
+
+    Promise.all([
+      fetchProviders(),
+      fetchRecipients(),
+      fetchDistributions(),
+    ])
+      .then(([loadedProviders, loadedRecipients, loadedDistributions]) => {
+        if (cancelled) return;
+        setProviders(loadedProviders);
+        setRecipients(loadedRecipients);
+        setDistributions(loadedDistributions);
+        setDataError(null);
+      })
+      .catch((error) => {
+        if (!cancelled) setDataError(describeError(error));
+      })
+      .finally(() => {
+        if (!cancelled) setDataLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function handleReloadData() {
+    setDataLoading(true);
+    setDataError(null);
+
+    Promise.all([
+      fetchProviders(),
+      fetchRecipients(),
+      fetchDistributions(),
+    ])
+      .then(([loadedProviders, loadedRecipients, loadedDistributions]) => {
+        setProviders(loadedProviders);
+        setRecipients(loadedRecipients);
+        setDistributions(loadedDistributions);
+      })
+      .catch((error) => setDataError(describeError(error)))
+      .finally(() => setDataLoading(false));
+  }
 
   // ========================================
   // 3. RESET ANALYSIS
@@ -120,7 +220,7 @@ function App() {
     }));
   }
 
-  function handleAddProvider(event) {
+  async function handleAddProvider(event) {
     event.preventDefault();
 
     const quantity = Number(formData.quantity);
@@ -137,15 +237,36 @@ function App() {
       return;
     }
 
-    const newProvider = {
-      ...formData,
-      id: Date.now(),
-      quantity,
-    };
+    const position = parseCoordinates(
+      formData.latitude,
+      formData.longitude
+    );
+
+    if (!position.ok) {
+      window.alert(position.error);
+      return;
+    }
+
+    let savedProvider;
+
+    try {
+      savedProvider = await createProvider({
+        name: formData.name.trim(),
+        type: formData.type,
+        location: formData.location.trim(),
+        food: formData.food.trim(),
+        quantity,
+        expiry: formData.expiry,
+        ...position.coordinates,
+      });
+    } catch (error) {
+      window.alert(describeError(error));
+      return;
+    }
 
     setProviders((previousProviders) => [
       ...previousProviders,
-      newProvider,
+      savedProvider,
     ]);
 
     setFormData({
@@ -155,18 +276,29 @@ function App() {
       food: "",
       quantity: "",
       expiry: "",
+      latitude: "",
+      longitude: "",
     });
 
     setShowForm(false);
     resetAnalysis();
   }
 
-  function handleDeleteProvider(providerId) {
+  async function handleDeleteProvider(providerId) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this provider?"
     );
 
     if (!confirmed) return;
+
+    try {
+      await deleteProvider(providerId);
+    } catch (error) {
+      window.alert(describeError(error));
+      return;
+    }
+
+    refreshDistributions();
 
     setProviders((previousProviders) =>
       previousProviders.filter((provider) => provider.id !== providerId)
@@ -188,7 +320,7 @@ function App() {
     }));
   }
 
-  function handleAddRecipient(event) {
+  async function handleAddRecipient(event) {
     event.preventDefault();
 
     const quantity = Number(recipientFormData.quantity);
@@ -205,15 +337,36 @@ function App() {
       return;
     }
 
-    const newRecipient = {
-      ...recipientFormData,
-      id: Date.now(),
-      quantity,
-    };
+    const position = parseCoordinates(
+      recipientFormData.latitude,
+      recipientFormData.longitude
+    );
+
+    if (!position.ok) {
+      window.alert(position.error);
+      return;
+    }
+
+    let savedRecipient;
+
+    try {
+      savedRecipient = await createRecipient({
+        name: recipientFormData.name.trim(),
+        type: recipientFormData.type,
+        location: recipientFormData.location.trim(),
+        food: recipientFormData.food.trim(),
+        quantity,
+        neededBy: recipientFormData.neededBy,
+        ...position.coordinates,
+      });
+    } catch (error) {
+      window.alert(describeError(error));
+      return;
+    }
 
     setRecipients((previousRecipients) => [
       ...previousRecipients,
-      newRecipient,
+      savedRecipient,
     ]);
 
     setRecipientFormData({
@@ -223,18 +376,29 @@ function App() {
       food: "",
       quantity: "",
       neededBy: "",
+      latitude: "",
+      longitude: "",
     });
 
     setShowRecipientForm(false);
     resetAnalysis();
   }
 
-  function handleDeleteRecipient(recipientId) {
+  async function handleDeleteRecipient(recipientId) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this recipient?"
     );
 
     if (!confirmed) return;
+
+    try {
+      await deleteRecipient(recipientId);
+    } catch (error) {
+      window.alert(describeError(error));
+      return;
+    }
+
+    refreshDistributions();
 
     setRecipients((previousRecipients) =>
       previousRecipients.filter((recipient) => recipient.id !== recipientId)
@@ -345,28 +509,23 @@ function App() {
       const demoData = mockAnalysisResponse.data;
       setAnalysisResults(localResults);
       setApiResults(demoData);
-      setAlgorithmStates({
-        clustering: { loading: false, error: null },
-        search: { loading: false, error: null },
-        csp: { loading: false, error: null },
-        map: { loading: false, error: null },
-        supervised: { loading: false, error: null },
-      });
+      setAlgorithmStates(createInitialAlgorithmStates());
       setApiLoading(false);
       return;
     }
 
-    // Start each algorithm's UI state.
+    // Start each section's UI state.
     setAlgorithmStates({
       clustering: { loading: true, error: null },
       search: { loading: true, error: null },
       csp: { loading: true, error: null },
       map: { loading: true, error: null },
       supervised: { loading: true, error: null },
+      traditionalVsAI: { loading: true, error: null },
     });
 
     try {
-      // STEP 1: LOCAL FOOD MATCHING
+      // STEP 1: LOCAL FOOD MATCHING (used by the Food Matching Results section)
       const localResults = generateLocalMatches(providers, recipients);
       setAnalysisResults(localResults);
 
@@ -376,63 +535,51 @@ function App() {
         recipients,
       });
 
-      // STEP 3: VALIDATE RESPONSE
-      if (
-        !response ||
-        typeof response !== "object" ||
-        Array.isArray(response)
-      ) {
-        throw new Error("Invalid response received from backend.");
+      // STEP 3: UNWRAP THE STANDARD ENVELOPE { success, data, error, meta }
+      const normalized = normalizeApiResponse(response);
+
+      if (!normalized.success) {
+        throw new Error(normalized.error.message);
       }
 
-      // STEP 4: NORMALIZE API RESPONSE
+      const data = normalized.data ?? {};
+
+      // STEP 4: KEEP ONLY WHAT THE VISUALIZATIONS READ
       const normalizedResults = {
-        supervised: response.supervised ?? null,
-        clustering: response.clustering ?? null,
-        search: response.search ?? null,
-        csp: response.csp ?? null,
+        supervised: data.supervised ?? null,
+        clustering: data.clustering ?? null,
+        search: data.search ?? null,
+        csp: data.csp ?? null,
+        traditionalVsAI: data.traditionalVsAI ?? null,
         map: {
-          locations: Array.isArray(response.map?.locations)
-            ? response.map.locations
+          locations: Array.isArray(data.map?.locations)
+            ? data.map.locations
             : [],
-          routes: Array.isArray(response.map?.routes)
-            ? response.map.routes
-            : [],
+          routes: Array.isArray(data.map?.routes) ? data.map.routes : [],
         },
       };
 
-      // STEP 5: SAVE API RESULTS
+      // STEP 5: SAVE RESULTS + PER-SECTION STATUS (meta.modules)
       setApiResults(normalizedResults);
       setApiError(null);
+      setAlgorithmStates(buildAlgorithmStates(normalized.meta?.modules));
 
-      // Mark each section as finished independently in state.
-      // With the current single API request, they finish together.
-      setAlgorithmStates({
-        clustering: { loading: false, error: null },
-        search: { loading: false, error: null },
-        csp: { loading: false, error: null },
-        map: { loading: false, error: null },
-        supervised: { loading: false, error: null },
-      });
-
-      console.log("AI Analysis Results:", normalizedResults);
+      console.log("AI Analysis Results:", normalizedResults, normalized.meta);
     } catch (error) {
       console.error("AI Analysis Error:", error);
 
-      const message =
-        error.message ||
-        "Failed to load AI analysis results. Please try again.";
+      const message = describeError(error);
 
       setApiError(message);
 
-      // Since all algorithms currently share one API request,
-      // a request failure is shown in each algorithm section.
+      // One shared request: a failure is shown in every section.
       setAlgorithmStates({
         clustering: { loading: false, error: message },
         search: { loading: false, error: message },
         csp: { loading: false, error: message },
         map: { loading: false, error: message },
         supervised: { loading: false, error: message },
+        traditionalVsAI: { loading: false, error: message },
       });
     } finally {
       setApiLoading(false);
@@ -448,6 +595,7 @@ function App() {
       "csp",
       "map",
       "supervised",
+      "traditionalVsAI",
     ];
 
     if (!validAlgorithms.includes(algorithmKey)) return;
@@ -460,7 +608,13 @@ function App() {
   // 8. DISTRIBUTION FUNCTIONS
   // ========================================
 
-  function handleCreateDistribution(result) {
+  function refreshDistributions() {
+    fetchDistributions()
+      .then(setDistributions)
+      .catch((error) => setDataError(describeError(error)));
+  }
+
+  async function handleCreateDistribution(result) {
     const alreadyDistributed = distributions.some(
       (distribution) => distribution.matchId === result.id
     );
@@ -472,41 +626,51 @@ function App() {
       return;
     }
 
-    const newDistribution = {
-      id: Date.now(),
-      matchId: result.id,
-      providerId: result.providerId,
-      recipientId: result.recipientId,
-      providerName: result.providerName,
-      recipientName: result.recipientName,
-      food: result.food,
-      quantity: result.matchedQuantity,
-      location: result.location,
-      status: "Pending",
-    };
+    try {
+      // The backend checks provider stock, recipient need and duplicates.
+      const created = await createDistribution({
+        matchId: result.id,
+        providerId: result.providerId,
+        recipientId: result.recipientId,
+        quantity: result.matchedQuantity,
+      });
 
-    setDistributions((previousDistributions) => [
-      ...previousDistributions,
-      newDistribution,
-    ]);
+      setDistributions((previousDistributions) => [
+        ...previousDistributions,
+        created,
+      ]);
+    } catch (error) {
+      window.alert(describeError(error));
+    }
   }
 
-  function handleCompleteDistribution(distributionId) {
-    setDistributions((previousDistributions) =>
-      previousDistributions.map((distribution) =>
-        distribution.id === distributionId
-          ? { ...distribution, status: "Completed" }
-          : distribution
-      )
-    );
+  async function handleCompleteDistribution(distributionId) {
+    try {
+      const updated = await completeDistribution(distributionId);
+
+      setDistributions((previousDistributions) =>
+        previousDistributions.map((distribution) =>
+          distribution.id === distributionId ? updated : distribution
+        )
+      );
+    } catch (error) {
+      window.alert(describeError(error));
+    }
   }
 
-  function handleDeleteDistribution(distributionId) {
+  async function handleDeleteDistribution(distributionId) {
     const confirmed = window.confirm(
       "Are you sure you want to delete this distribution?"
     );
 
     if (!confirmed) return;
+
+    try {
+      await deleteDistribution(distributionId);
+    } catch (error) {
+      window.alert(describeError(error));
+      return;
+    }
 
     setDistributions((previousDistributions) =>
       previousDistributions.filter(
@@ -561,6 +725,26 @@ function App() {
             Admin
           </div>
         </header>
+
+        {/* BACKEND STATUS */}
+        {dataLoading && (
+          <p className="mb-6 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-800">
+            Loading data from the server...
+          </p>
+        )}
+
+        {dataError && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <span className="whitespace-pre-line">{dataError}</span>
+            <button
+              type="button"
+              onClick={handleReloadData}
+              className="rounded-lg bg-red-600 px-3 py-2 font-medium text-white transition hover:bg-red-700"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* DASHBOARD */}
         {activePage === "Dashboard" ? (
