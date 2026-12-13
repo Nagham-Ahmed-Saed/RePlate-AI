@@ -99,6 +99,7 @@ function buildAlgorithmStates(modules = {}) {
 function App() {
   // Main states
   const [activePage, setActivePage] = useState("Dashboard");
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [providers, setProviders] = useState([]);
   const [recipients, setRecipients] = useState([]);
   const [showForm, setShowForm] = useState(false);
@@ -683,130 +684,79 @@ function App() {
   // 9. MAIN APPLICATION UI
   // ========================================
 
-  return (
-    <div className="min-h-screen bg-gray-50 text-gray-800">
-      {/* SIDEBAR */}
-      <aside className="fixed left-0 top-0 flex h-screen w-64 flex-col bg-white p-6 shadow-sm">
-        <h1 className="mb-10 text-2xl font-bold text-green-700">
-          RePlate AI
-        </h1>
+  const pageMeta = {
+    Dashboard: { eyebrow: "YOUR IMPACT AT A GLANCE", title: "Good morning, Admin", subtitle: "Every meal rescued is a step toward a better tomorrow.", icon: "✦" },
+    Providers: { eyebrow: "FOOD SUPPLY NETWORK", title: "Food providers", subtitle: "Manage restaurants, hotels and kitchens sharing surplus food.", icon: "♧" },
+    Recipients: { eyebrow: "COMMUNITY NEEDS", title: "Food recipients", subtitle: "Connect available meals with charities and communities in need.", icon: "♡" },
+    "AI Analysis": { eyebrow: "INTELLIGENCE CENTER", title: "AI analysis", subtitle: "Turn food supply and community demand into smarter decisions.", icon: "✧" },
+    Distribution: { eyebrow: "LAST-MILE IMPACT", title: "Smart distribution", subtitle: "Track allocations and get rescued food where it matters most.", icon: "↗" },
+  };
+  const currentMeta = pageMeta[activePage] || pageMeta.Dashboard;
+  const navIcons = { Dashboard: "⌂", Providers: "♧", Recipients: "♡", "AI Analysis": "✧", Distribution: "⇢" };
 
-        <nav className="space-y-2">
+  return (
+    <div className="app-shell">
+      <div className={`sidebar-backdrop ${mobileMenuOpen ? "is-visible" : ""}`} onClick={() => setMobileMenuOpen(false)} />
+      <aside className={`app-sidebar ${mobileMenuOpen ? "is-open" : ""}`}>
+        <div className="brand-lockup">
+          <div className="brand-mark"><span>R</span><i>✦</i></div>
+          <div><h1>RePlate<span>AI</span></h1><p>FOOD RESCUE NETWORK</p></div>
+        </div>
+        <div className="sidebar-caption">WORKSPACE</div>
+        <nav className="app-nav">
           {menuItems.map((item) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => {
-                setActivePage(item);
-                setShowForm(false);
-                setShowRecipientForm(false);
-              }}
-              className={`w-full rounded-xl px-4 py-3 text-left transition ${
-                activePage === item
-                  ? "bg-green-100 font-semibold text-green-800"
-                  : "text-gray-600 hover:bg-gray-100"
-              }`}
-            >
-              {item}
+            <button key={item} type="button" onClick={() => { setActivePage(item); setShowForm(false); setShowRecipientForm(false); setMobileMenuOpen(false); }} className={`nav-link ${activePage === item ? "active" : ""}`}>
+              <span className="nav-icon">{navIcons[item]}</span><span>{item}</span>{activePage === item && <span className="nav-active-dot" />}
             </button>
           ))}
         </nav>
+        <div className="sidebar-impact-card">
+          <div className="impact-spark">✳</div>
+          <p className="impact-label">OUR SHARED MISSION</p>
+          <h3>Good food.<br/>Better future.</h3>
+          <p>Rescue surplus. Nourish communities. Reduce waste.</p>
+          <div className="impact-leaves">✿ ❋ ✿</div>
+        </div>
+        <div className="sidebar-footer"><span className="online-pulse"/> System workspace <span>v1.0</span></div>
       </aside>
 
-      {/* MAIN CONTENT */}
-      <main className="ml-64 p-8">
-        <header className="mb-8 flex items-center justify-between">
-          <div>
-            <p className="text-sm text-gray-500">Welcome to</p>
-            <h2 className="text-2xl font-bold">{activePage}</h2>
-          </div>
-
-          <div className="rounded-full bg-green-100 px-4 py-2 text-sm font-medium text-green-800">
-            Admin
+      <main className="app-main">
+        <header className="topbar">
+          <button className="mobile-menu-toggle" onClick={() => setMobileMenuOpen(true)} aria-label="Open navigation">☰</button>
+          <div className="breadcrumb"><span>Workspace</span><b>/</b><strong>{activePage}</strong></div>
+          <div className="topbar-actions">
+            <div className="system-status"><span className="online-pulse"/> All systems operational</div>
+            <button className="refresh-button" type="button" onClick={handleReloadData} title="Refresh data">↻</button>
+            <div className="admin-profile"><div className="avatar">A</div><div><strong>Admin</strong><span>Workspace owner</span></div></div>
           </div>
         </header>
 
-        {/* BACKEND STATUS */}
-        {dataLoading && (
-          <p className="mb-6 rounded-xl bg-blue-50 px-4 py-3 text-sm text-blue-800">
-            Loading data from the server...
-          </p>
-        )}
-
-        {dataError && (
-          <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            <span className="whitespace-pre-line">{dataError}</span>
-            <button
-              type="button"
-              onClick={handleReloadData}
-              className="rounded-lg bg-red-600 px-3 py-2 font-medium text-white transition hover:bg-red-700"
-            >
-              Retry
-            </button>
-          </div>
-        )}
-
-        {/* DASHBOARD */}
-        {activePage === "Dashboard" ? (
-          <Dashboard
-            providers={providers}
-            recipients={recipients}
-            distributions={distributions}
-          />
-        ) : activePage === "Providers" ? (
-          /* PROVIDERS */
-          <Providers
-            providers={providers}
-            showForm={showForm}
-            setShowForm={setShowForm}
-            formData={formData}
-            handleAddProvider={handleAddProvider}
-            handleInputChange={handleInputChange}
-            handleDeleteProvider={handleDeleteProvider}
-          />
-        ) : activePage === "Recipients" ? (
-          /* RECIPIENTS */
-          <Recipients
-            recipients={recipients}
-            showRecipientForm={showRecipientForm}
-            setShowRecipientForm={setShowRecipientForm}
-            recipientFormData={recipientFormData}
-            handleAddRecipient={handleAddRecipient}
-            handleRecipientInputChange={handleRecipientInputChange}
-            handleDeleteRecipient={handleDeleteRecipient}
-            apiResults={apiResults}
-          />
-        ) : activePage === "AI Analysis" ? (
-          /* AI ANALYSIS */
-          <AIAnalysis
-            providers={providers}
-            recipients={recipients}
-            analysisResults={analysisResults}
-            handleRunAnalysis={handleRunAnalysis}
-            apiResults={apiResults}
-            apiLoading={apiLoading}
-            apiError={apiError}
-            algorithmStates={algorithmStates}
-            handleRetryAlgorithm={handleRetryAlgorithm}
-          />
-        ) : activePage === "Distribution" ? (
-          /* DISTRIBUTION */
-          <Distribution
-            distributions={distributions}
-            analysisResults={analysisResults}
-            handleCreateDistribution={handleCreateDistribution}
-            handleCompleteDistribution={handleCompleteDistribution}
-            handleDeleteDistribution={handleDeleteDistribution}
-          />
-        ) : (
-          /* FALLBACK */
-          <section className="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm">
-            <h3 className="text-xl font-semibold">{activePage}</h3>
-            <p className="mt-2 text-gray-500">
-              This page is under development.
-            </p>
+        <div className="page-container">
+          <section className={`page-intro ${activePage === "Dashboard" ? "dashboard-intro" : ""}`}>
+            <div><p className="eyebrow">{currentMeta.eyebrow}</p><h2>{currentMeta.title}</h2><p className="page-subtitle">{currentMeta.subtitle}</p></div>
+            <div className="intro-decoration" aria-hidden="true"><span>{currentMeta.icon}</span><i>✦</i></div>
           </section>
-        )}
+
+          {dataLoading && <p className="status-banner loading-banner">Loading your workspace data...</p>}
+          {dataError && <div className="status-banner error-banner"><span className="whitespace-pre-line">{dataError}</span><button type="button" onClick={handleReloadData}>Try again ↗</button></div>}
+
+          <div className="page-content" key={activePage}>
+            {activePage === "Dashboard" ? (
+              <Dashboard providers={providers} recipients={recipients} distributions={distributions} />
+            ) : activePage === "Providers" ? (
+              <Providers providers={providers} showForm={showForm} setShowForm={setShowForm} formData={formData} handleAddProvider={handleAddProvider} handleInputChange={handleInputChange} handleDeleteProvider={handleDeleteProvider} />
+            ) : activePage === "Recipients" ? (
+              <Recipients recipients={recipients} showRecipientForm={showRecipientForm} setShowRecipientForm={setShowRecipientForm} recipientFormData={recipientFormData} handleAddRecipient={handleAddRecipient} handleRecipientInputChange={handleRecipientInputChange} handleDeleteRecipient={handleDeleteRecipient} apiResults={apiResults} />
+            ) : activePage === "AI Analysis" ? (
+              <AIAnalysis providers={providers} recipients={recipients} analysisResults={analysisResults} handleRunAnalysis={handleRunAnalysis} apiResults={apiResults} apiLoading={apiLoading} apiError={apiError} algorithmStates={algorithmStates} handleRetryAlgorithm={handleRetryAlgorithm} />
+            ) : activePage === "Distribution" ? (
+              <Distribution distributions={distributions} analysisResults={analysisResults} handleCreateDistribution={handleCreateDistribution} handleCompleteDistribution={handleCompleteDistribution} handleDeleteDistribution={handleDeleteDistribution} />
+            ) : (
+              <section className="rounded-2xl border border-gray-100 bg-white p-8 shadow-sm"><h3 className="text-xl font-semibold">{activePage}</h3><p className="mt-2 text-gray-500">This page is under development.</p></section>
+            )}
+          </div>
+          <footer className="app-footer"><span>© 2026 RePlate AI</span><span>Designed for a world with less food waste <b>✳</b></span></footer>
+        </div>
       </main>
     </div>
   );

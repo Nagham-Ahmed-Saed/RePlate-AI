@@ -193,6 +193,12 @@ class DistributionTests(ApiTestCase):
         self.assertEqual((r.status_code, r.get_json()["error"]["code"]), (409, "QUANTITY_BELOW_ALLOCATED"))
 
 
+def _no_ai_pipeline():
+    """Every module returns None, so routes fall back to the pending distributions."""
+    empty = SimpleNamespace(run=lambda ctx: None)
+    return [(k, empty) for k in ("supervised", "clustering", "search", "csp")]
+
+
 class AnalysisTests(ApiTestCase):
     def test_empty_input_is_rejected_clearly(self):
         r = self.post("/api/analysis/run", {"providers": [], "recipients": []})
@@ -209,12 +215,20 @@ class AnalysisTests(ApiTestCase):
         self.assertEqual(len(body["data"]["map"]["locations"]), 2)
 
     def test_unimplemented_modules_return_null_not_fake_data(self):
+        # traditionalVsAI is the only module that is still a stub.
         self.make_provider()
         self.make_recipient()
         body = self.post("/api/analysis/run", {}).get_json()
-        for key in ("supervised", "clustering", "search", "csp", "traditionalVsAI"):
-            self.assertIsNone(body["data"][key], key)
-            self.assertEqual(body["meta"]["modules"][key]["status"], "not_implemented", key)
+        self.assertIsNone(body["data"]["traditionalVsAI"])
+        self.assertEqual(body["meta"]["modules"]["traditionalVsAI"]["status"], "not_implemented")
+
+    def test_modules_without_enough_data_return_null_not_fake_data(self):
+        # supervised needs >= 6 recipients: with 1 it must say "empty", never invent numbers.
+        self.make_provider()
+        self.make_recipient()
+        body = self.post("/api/analysis/run", {}).get_json()
+        self.assertIsNone(body["data"]["supervised"])
+        self.assertEqual(body["meta"]["modules"]["supervised"]["status"], "empty")
 
     def test_payload_mode_validates_and_uses_body(self):
         body = {"providers": [{**provider(), "id": 7}], "recipients": [{**recipient(), "id": 9}]}
@@ -229,7 +243,8 @@ class AnalysisTests(ApiTestCase):
     def test_map_routes_come_from_pending_distributions(self):
         p, r = self.make_provider(location="Tanta"), self.make_recipient(location="Cairo")
         self.post("/api/distributions", {"providerId": p["id"], "recipientId": r["id"], "quantity": 10})
-        out = self.post("/api/analysis/run", {}).get_json()
+        with mock.patch("app.analysis.service.PIPELINE", _no_ai_pipeline()):
+            out = self.post("/api/analysis/run", {}).get_json()
         route = out["data"]["map"]["routes"][0]
         self.assertEqual(route["path"], [f"p{p['id']}", f"r{r['id']}"])
         self.assertEqual(out["meta"]["routes_source"], "pending_distributions")
@@ -240,7 +255,8 @@ class AnalysisTests(ApiTestCase):
     def test_same_location_route_has_unknown_distance_not_zero(self):
         p, r = self.make_provider(location="Cairo"), self.make_recipient(location="Cairo")
         self.post("/api/distributions", {"providerId": p["id"], "recipientId": r["id"], "quantity": 5})
-        route = self.post("/api/analysis/run", {}).get_json()["data"]["map"]["routes"][0]
+        with mock.patch("app.analysis.service.PIPELINE", _no_ai_pipeline()):
+            route = self.post("/api/analysis/run", {}).get_json()["data"]["map"]["routes"][0]
         self.assertIsNone(route["distance"])
         self.assertIsNone(route["distance_km"])
         self.assertIsNone(route["duration_min"])
@@ -248,7 +264,8 @@ class AnalysisTests(ApiTestCase):
         # exact coordinates make the distance known again
         p2 = self.make_provider(location="Cairo", latitude=30.00, longitude=31.20, name="Exact Hotel")
         self.post("/api/distributions", {"providerId": p2["id"], "recipientId": r["id"], "quantity": 5})
-        routes = self.post("/api/analysis/run", {}).get_json()["data"]["map"]["routes"]
+        with mock.patch("app.analysis.service.PIPELINE", _no_ai_pipeline()):
+            routes = self.post("/api/analysis/run", {}).get_json()["data"]["map"]["routes"]
         exact = [x for x in routes if x["from"] == f"p{p2['id']}"][0]
         self.assertGreater(exact["distance_km"], 0)
 
