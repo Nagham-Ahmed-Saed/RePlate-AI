@@ -1,10 +1,10 @@
-﻿
+
 
 function DataState({
   loading = false,
   error = null,
   isEmpty = false,
-  emptyMessage = "Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¨ÙŠØ§Ù†Ø§Øª Ù…ØªØ§Ø­Ø© Ø­Ø§Ù„ÙŠÙ‹Ø§",
+  emptyMessage = "لا توجد بيانات متاحة حاليًا",
   onRetry,
   children,
 }) {
@@ -12,7 +12,7 @@ function DataState({
     return (
       <div className="flex flex-col items-center justify-center py-12 text-gray-500">
         <div className="w-10 h-10 border-4 border-green-500 border-t-transparent rounded-full animate-spin mb-4" />
-        <p>Ø¬Ø§Ø±ÙŠ ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª...</p>
+        <p>جاري تحميل البيانات...</p>
       </div>
     );
   }
@@ -21,7 +21,7 @@ function DataState({
     return (
       <div className="text-center py-10 px-4 rounded-xl border border-red-200 bg-red-50">
         <p className="text-red-600 font-semibold mb-2">
-          Ø­Ø¯Ø« Ø®Ø·Ø£ Ø£Ø«Ù†Ø§Ø¡ ØªØ­Ù…ÙŠÙ„ Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª
+          حدث خطأ أثناء تحميل البيانات
         </p>
         <p className="text-sm text-red-500 mb-4">{error}</p>
 
@@ -30,7 +30,7 @@ function DataState({
             onClick={onRetry}
             className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
           >
-            Ø­Ø§ÙˆÙ„ Ù…Ø±Ø© Ø£Ø®Ø±Ù‰
+            حاول مرة أخرى
           </button>
         )}
       </div>
@@ -40,7 +40,7 @@ function DataState({
   if (isEmpty) {
     return (
       <div className="text-center py-12 text-gray-500">
-        <p className="text-lg mb-2">ðŸ“­</p>
+        <p className="text-lg mb-2">📭</p>
         <p>{emptyMessage}</p>
       </div>
     );

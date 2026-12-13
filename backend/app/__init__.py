@@ -1,4 +1,4 @@
-"""RePlate AI backend (Flask + SQLite)."""
+﻿"""RePlate AI backend (Flask + SQLite)."""
 import logging
 
 from flask import Flask, request

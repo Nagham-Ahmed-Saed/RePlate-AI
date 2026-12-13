@@ -715,7 +715,7 @@ function App() {
           <p className="impact-label">OUR SHARED MISSION</p>
           <h3>Good food.<br/>Better future.</h3>
           <p>Rescue surplus. Nourish communities. Reduce waste.</p>
-          <div className="impact-leaves">✿ ❋ ✿</div>
+          <div className="impact-leaves">✿&#12288;❋&#12288;✿</div>
         </div>
         <div className="sidebar-footer"><span className="online-pulse"/> System workspace <span>v1.0</span></div>
       </aside>

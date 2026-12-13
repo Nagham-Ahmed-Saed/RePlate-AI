@@ -1,4 +1,4 @@
-﻿
+
 const CLUSTER_COLORS = [
   "#6366f1",
   "#06b6d4",
@@ -80,7 +80,7 @@ export default function KMeansVisualization({ results }) {
         </div>
 
         <div className="rounded-xl border border-dashed border-gray-300 bg-gray-50 px-5 py-12 text-center">
-          <div className="mb-3 text-4xl">ðŸ“Š</div>
+          <div className="mb-3 text-4xl">📊</div>
 
           <h3 className="font-semibold text-gray-700">
             No Clustering Results Yet
@@ -314,8 +314,8 @@ export default function KMeansVisualization({ results }) {
                   <p className="font-semibold text-gray-600">Centroid</p>
 
                   <p className="mt-1">
-                    X: {cluster.centroid.x ?? "â€”"} | Y:{" "}
-                    {cluster.centroid.y ?? "â€”"}
+                    X: {cluster.centroid.x ?? "—"} | Y:{" "}
+                    {cluster.centroid.y ?? "—"}
                   </p>
                 </div>
               )}
