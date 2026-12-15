@@ -375,7 +375,7 @@ export default function AnalysisPage({
 
       <AnalysisSection
         title="Search Algorithms"
-        description="Compare BFS, UCS, A* and Greedy search algorithms."
+        description="Compare BFS, UCS and A* search algorithms."
         loading={getAlgorithmState("search").loading}
         error={getAlgorithmState("search").error}
         hasResults={hasSearchResults}

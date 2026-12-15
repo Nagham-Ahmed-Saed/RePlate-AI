@@ -28,7 +28,7 @@ All modules live in `backend/app/ai/` and are executed in this order by `POST /a
 | 2 | Unsupervised Learning | `clustering.py` | K-Means (k = 3, standardized features) | Groups recipients into **High / Medium / Low Demand** clusters using location and quantity. |
 | 3 | Search | `search.py` | BFS · UCS · A\* | Finds delivery paths between providers and recipients over a distance graph (haversine). |
 | 4 | Smart Allocation (CSP) | `csp.py` | Constraint validation + Min-Cost Max-Flow | Allocates food under stock / need / food-type / expiry constraints and returns the assignments and which constraints are satisfied. |
-| 5 | Traditional vs AI | `traditional_vs_ai.py` | Baseline comparison | Compares a naive allocation with the AI one. *(not implemented yet — see [Project status](#-project-status))* |
+| 5 | Traditional vs AI | `traditional_vs_ai.py` | Baseline comparison | Compares a first-come, first-served allocation with the AI one on the same data: food distributed, delivery distance, food at risk of expiring, and demand satisfaction. |
 
 > If a module has not enough data or fails, it returns `null` and reports its status in `meta.modules.<name>`; the other modules keep running. The API never returns placeholder numbers.
 
@@ -217,7 +217,7 @@ npm run preview    # preview the production build locally
 | K-Means clustering | ✅ Done |
 | Search (BFS / UCS / A\*) | ✅ Done |
 | Smart Allocation (CSP / Min-Cost Max-Flow) | ✅ Done |
-| Traditional vs AI comparison | ⏳ Not implemented yet |
+| Traditional vs AI comparison | ✅ Done |
 
 Adding or changing an AI module? Each module is a single file exposing `run(context)` — see [`backend/AI_HANDOFF.md`](backend/AI_HANDOFF.md) for the input/output shapes and the rules every allocation must respect.
 

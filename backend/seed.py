@@ -18,6 +18,9 @@ PROVIDERS = [
     {"name": "Nile Bakery", "type": "Bakery", "location": "Cairo", "food": "Bread", "quantity": 60, "expiry": SOON(1)},
     {"name": "Delta Supermarket", "type": "Supermarket", "location": "Mansoura", "food": "Vegetables", "quantity": 80, "expiry": SOON(4)},
     {"name": "Palace Hotel", "type": "Hotel", "location": "Alexandria", "food": "Cooked meals", "quantity": 50, "expiry": SOON(2)},
+    # Scenario where the registration order and the expiry order differ (shows Traditional vs AI):
+    {"name": "Safe Dairy", "type": "Supermarket", "location": "Cairo", "food": "Dairy", "quantity": 40, "expiry": SOON(4)},
+    {"name": "Fresh Dairy Co", "type": "Supermarket", "location": "Cairo", "food": "Dairy", "quantity": 40, "expiry": SOON(1)},
 ]
 RECIPIENTS = [
     {"name": "Hope Charity", "type": "Charity", "location": "Tanta", "food": "Cooked meals", "quantity": 30, "neededBy": SOON(2)},
@@ -25,6 +28,7 @@ RECIPIENTS = [
     {"name": "Cairo Community Kitchen", "type": "Community Kitchen", "location": "Cairo", "food": "Bread", "quantity": 45, "neededBy": SOON(2)},
     {"name": "Mansoura Food Bank", "type": "Charity", "location": "Mansoura", "food": "Vegetables", "quantity": 70, "neededBy": SOON(5)},
     {"name": "Helping Hands", "type": "Charity", "location": "Alexandria", "food": "Cooked meals", "quantity": 35, "neededBy": SOON(3)},
+    {"name": "Orman Charity", "type": "Charity", "location": "Cairo", "food": "Dairy", "quantity": 40, "neededBy": SOON(3)},
 ]
 
 

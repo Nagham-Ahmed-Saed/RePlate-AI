@@ -214,13 +214,15 @@ class AnalysisTests(ApiTestCase):
         self.assertEqual(body["meta"]["units"], {"quantity": "kg", "distance": "km", "duration": "min"})
         self.assertEqual(len(body["data"]["map"]["locations"]), 2)
 
-    def test_unimplemented_modules_return_null_not_fake_data(self):
-        # traditionalVsAI is the only module that is still a stub.
+    def test_traditional_vs_ai_is_computed_from_real_assignments(self):
         self.make_provider()
         self.make_recipient()
         body = self.post("/api/analysis/run", {}).get_json()
-        self.assertIsNone(body["data"]["traditionalVsAI"])
-        self.assertEqual(body["meta"]["modules"]["traditionalVsAI"]["status"], "not_implemented")
+        self.assertEqual(body["meta"]["modules"]["traditionalVsAI"]["status"], "ok")
+        comparison = body["data"]["traditionalVsAI"]
+        for side in ("traditional", "ai"):
+            self.assertEqual(set(comparison[side]["metrics"]),
+                             {"foodDistributed", "deliveryCost", "foodWaste", "demandSatisfaction"})
 
     def test_modules_without_enough_data_return_null_not_fake_data(self):
         # supervised needs >= 6 recipients: with 1 it must say "empty", never invent numbers.

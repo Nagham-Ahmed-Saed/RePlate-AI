@@ -8,7 +8,7 @@ const METRICS = [
   {
     key: "deliveryCost",
     label: "Delivery Cost",
-    unit: "",
+    unit: "km",
     better: "lower",
   },
   {

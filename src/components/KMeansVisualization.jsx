@@ -294,11 +294,12 @@ export default function KMeansVisualization({ results }) {
                 {items.length > 0 ? (
                   items.map((item, itemIndex) => (
                     <div
-                      key={item.id ?? itemIndex}
+                      key={typeof item === "object" ? item.id ?? itemIndex : `${item}-${itemIndex}`}
                       className="rounded-lg bg-gray-50 px-3 py-2 text-sm text-gray-700"
                     >
-                      {item.name ||
-                        item.food ||
+                      {(typeof item === "string"
+                        ? item
+                        : item.name || item.food) ||
                         `Item ${itemIndex + 1}`}
                     </div>
                   ))

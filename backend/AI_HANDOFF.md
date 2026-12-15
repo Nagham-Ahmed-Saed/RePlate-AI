@@ -12,7 +12,7 @@
 | Unsupervised (K-Means) | `app/ai/clustering.py` | ⏳ متبقي | ……… |
 | Search (BFS / UCS / A*) | `app/ai/search.py` | ⏳ متبقي | ……… |
 | CSP & Smart Allocation | `app/ai/csp.py` | ⏳ متبقي | ……… |
-| Traditional vs AI (اختياري، بيعتمد على CSP) | `app/ai/traditional_vs_ai.py` | ⏳ متبقي | ……… |
+| Traditional vs AI (بيعتمد على CSP) | `app/ai/traditional_vs_ai.py` | ✅ تم | ……… |
 
 الملفات دي دلوقتي بترمي `NotImplementedError`. الـ API بيرجع القسم `null` و`meta.modules.<قسم>.status = "not_implemented"`، والواجهة بتعرض الرسالة دي جوه القسم نفسه. **مفيش أي أرقام تجريبية بتتعرض كنتيجة.**
 
