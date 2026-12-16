@@ -398,4 +398,4 @@ If two parties share the same point (same city, no exact coordinates), their rou
 
 ## 📄 License
 
-This project is released under the [MIT License](LICENSE).
+© 2026 RePlate AI team. **All rights reserved.** The source code is public for viewing and evaluation only; it may not be copied, modified, or reused without written permission. See [LICENSE](LICENSE).
