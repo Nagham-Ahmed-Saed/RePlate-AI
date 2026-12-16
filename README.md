@@ -6,6 +6,15 @@ RePlate AI combines a React dashboard, a Flask + SQLite backend, and a set of cl
 
 ---
 
+## 🎬 Presentation & Demo
+
+| | Link |
+|---|---|
+| 📊 **Presentation** | [RePlate AI — project presentation (Google Slides)](https://docs.google.com/presentation/d/1lJpwXfzcPSIYQWA-jK1Hp9GRX5CDpwhX/edit?usp=sharing) |
+| 🎥 **Demo video** | [RePlate AI — full demo (Google Drive)](https://drive.google.com/file/d/1nAAeRd3mQyqPIy0VFRKx1JpKg7R-5xks/view?usp=sharing) |
+
+---
+
 ## ✨ Features
 
 - **Providers & Recipients management** — full CRUD with validation (quantity in kg, expiry / needed-by dates, food type).
@@ -389,4 +398,4 @@ If two parties share the same point (same city, no exact coordinates), their rou
 
 ## 📄 License
 
-No license has been specified yet. Add a `LICENSE` file to define how others may use this project.
+This project is released under the [MIT License](LICENSE).
